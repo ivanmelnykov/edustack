@@ -118,11 +118,11 @@ $ids = static fn(array $courses): array => array_map(static fn(array $c): int =>
 // ================================================================ 0. preconditions
 
 Check::section('0. Seed data');
-Check::that('18 seeded courses present', $count('SELECT COUNT(*) FROM courses') === 18,
+Check::that('22 seeded courses present', $count('SELECT COUNT(*) FROM courses') === 22,
     'found ' . $count('SELECT COUNT(*) FROM courses') . ' — re-import database/schema.sql + seed.sql');
 Check::that('3 platforms, 12 technologies', $count('SELECT COUNT(*) FROM platforms') === 3
     && $count('SELECT COUNT(*) FROM technologies') === 12);
-Check::that('35 course-technology links', $count('SELECT COUNT(*) FROM course_technologies') === 35);
+Check::that('42 course-technology links', $count('SELECT COUNT(*) FROM course_technologies') === 42);
 Check::that('every course URL is http(s) on an allowed platform domain',
     $count("SELECT COUNT(*) FROM courses WHERE url NOT LIKE 'https://www.coursera.org/learn/%'
             AND url NOT LIKE 'https://www.udemy.com/course/%' AND url NOT LIKE 'https://www.pluralsight.com/courses/%'") === 0);
@@ -242,39 +242,39 @@ if (!$runLive) {
 Check::section('2. CourseModel::findCourses() — filtering & sorting');
 
 $all = $model->findCourses([]);
-Check::that('no filters -> 18 courses', count($all) === 18, (string) count($all));
+Check::that('no filters -> 22 courses', count($all) === 22, (string) count($all));
 Check::that('each course carries platform_name and technologies[]',
     $all !== [] && array_filter($all, static fn($c) => !isset($c['platform_name']) || !is_array($c['technologies'])) === []);
 
 $free = $model->findCourses(['price_type' => 'free']);
-Check::that('price_type=free -> 4 courses, all price 0',
-    count($free) === 4 && array_filter($free, static fn($c) => (float) $c['price'] !== 0.0) === [], Check::export($ids($free)));
+Check::that('price_type=free -> 8 courses, all price 0',
+    count($free) === 8 && array_filter($free, static fn($c) => (float) $c['price'] !== 0.0) === [], Check::export($ids($free)));
 $paid = $model->findCourses(['price_type' => 'paid']);
 Check::that('price_type=paid -> 14 courses, all price > 0',
     count($paid) === 14 && array_filter($paid, static fn($c) => (float) $c['price'] <= 0.0) === []);
 
 $udemy = $model->findCourses(['platform_ids' => [2]]);
-Check::that('platform_ids=[Udemy] -> 6 courses, all Udemy',
-    count($udemy) === 6 && array_filter($udemy, static fn($c) => $c['platform_name'] !== 'Udemy') === []);
-Check::that('platform_ids=[Coursera, Pluralsight] -> 12 courses', count($model->findCourses(['platform_ids' => [1, 3]])) === 12);
+Check::that('platform_ids=[Udemy] -> 9 courses, all Udemy',
+    count($udemy) === 9 && array_filter($udemy, static fn($c) => $c['platform_name'] !== 'Udemy') === []);
+Check::that('platform_ids=[Coursera, Pluralsight] -> 13 courses', count($model->findCourses(['platform_ids' => [1, 3]])) === 13);
 
 $php = $ids($model->findCourses(['tech_ids' => [1]]));
 sort($php);
-Check::that('tech_ids=[PHP] -> courses 13, 14', $php === [13, 14], Check::export($php));
+Check::that('tech_ids=[PHP] -> courses 13, 14, 19, 20', $php === [13, 14, 19, 20], Check::export($php));
 $reactOrAngular = $model->findCourses(['tech_ids' => [7, 8]]);
 Check::that('tech_ids=[React, Angular] uses OR semantics (5 courses)', count($reactOrAngular) === 5, Check::export($ids($reactOrAngular)));
 
 $backend = $ids($model->findCourses(['tech_ids' => [1, 9, 5, 2, 12]]));
 sort($backend);
-Check::that('broad backend tech list matches ANY technology (8 courses)',
-    $backend === [2, 8, 10, 11, 12, 13, 14, 18], Check::export($backend));
+Check::that('broad backend tech list matches ANY technology (12 courses)',
+    $backend === [2, 8, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22], Check::export($backend));
 
-$wanted = ['tech_ids' => [1, 9, 5, 2, 12], 'levels' => ['Beginner'], 'price_type' => 'free'];
+$wanted = ['tech_ids' => [1, 9, 5, 2, 12], 'levels' => ['Beginner'], 'price_type' => 'free', 'platform_ids' => [3]];
 $close = $model->findCoursesWithFallback($wanted, ['price_type', 'levels']);
 $closeIds = $ids($close['courses']);
 sort($closeIds);
-Check::that('fallback: free Beginner backend -> paid Beginner backend, price relaxed',
-    $close['relaxed'] === ['price_type'] && $closeIds === [8, 10, 11, 13, 18]
+Check::that('fallback: free Beginner backend on Pluralsight -> paid, price relaxed',
+    $close['relaxed'] === ['price_type'] && $closeIds === [13, 18]
     && $close['filters']['price_type'] === null && $close['filters']['levels'] === ['Beginner'],
     Check::export([$close['relaxed'], $closeIds]));
 $strict = $model->findCoursesWithFallback($wanted, []);
@@ -286,12 +286,12 @@ Check::that('fallback: exact matches are returned unchanged', $exact['relaxed'] 
 
 $adv = $ids($model->findCourses(['levels' => ['Advanced']]));
 Check::that('levels=[Advanced] -> course 17', $adv === [17], Check::export($adv));
-Check::that('levels=[Beginner, Intermediate] -> 17 courses', count($model->findCourses(['levels' => ['Beginner', 'Intermediate']])) === 17);
-Check::that('invalid level value is ignored, not an error', count($model->findCourses(['levels' => ['Expert']])) === 18);
+Check::that('levels=[Beginner, Intermediate] -> 21 courses', count($model->findCourses(['levels' => ['Beginner', 'Intermediate']])) === 21);
+Check::that('invalid level value is ignored, not an error', count($model->findCourses(['levels' => ['Expert']])) === 22);
 
 $combo = $ids($model->findCourses(['price_type' => 'free', 'levels' => ['Beginner'], 'tech_ids' => [6, 3], 'platform_ids' => [1]]));
 sort($combo);
-Check::that('combined: Coursera + free + Beginner + (HTML/CSS|JavaScript) -> 1, 3, 5, 6', $combo === [1, 3, 5, 6], Check::export($combo));
+Check::that('combined: Coursera + free + Beginner + (HTML/CSS|JavaScript) -> 1, 3, 5, 6, 22', $combo === [1, 3, 5, 6, 22], Check::export($combo));
 $combo2 = $ids($model->findCourses(['platform_ids' => [3], 'levels' => ['Intermediate'], 'tech_ids' => [7]]));
 Check::that('combined: Pluralsight + Intermediate + React -> 16', $combo2 === [16], Check::export($combo2));
 
@@ -325,8 +325,8 @@ $inj = Check::noThrow('SQL injection in q does not error', static fn() => $model
 Check::that("SQL injection q=\"' OR 1=1 --\" -> 0 rows", $inj === []);
 $inj2 = Check::noThrow('SQL injection in id lists does not error',
     static fn() => $model->findCourses(['platform_ids' => ['1) OR (1=1'], 'tech_ids' => ['0 UNION SELECT 1']]));
-Check::that('injection strings in id lists are cast/ignored', is_array($inj2) && count($inj2) <= 18);
-Check::that('courses table intact after injection attempts', $count('SELECT COUNT(*) FROM courses') === 18);
+Check::that('injection strings in id lists are cast/ignored', is_array($inj2) && count($inj2) <= 22);
+Check::that('courses table intact after injection attempts', $count('SELECT COUNT(*) FROM courses') === 22);
 
 // ================================================================ 3. Admin auth & CRUD integrity
 
@@ -468,7 +468,7 @@ if ($baseUrl === '') {
     Check::that('GET search.php?meta=1 -> platforms + technologies',
         $r['status'] === 200 && count($r['json']['platforms'] ?? []) === 3 && count($r['json']['technologies'] ?? []) === 12);
     $r = $http('GET', '/api/search.php?price_type=free&sort=price_asc');
-    Check::that('GET search.php?price_type=free -> 4 courses', $r['status'] === 200 && ($r['json']['count'] ?? null) === 4);
+    Check::that('GET search.php?price_type=free -> 8 courses', $r['status'] === 200 && ($r['json']['count'] ?? null) === 8);
     $r = $http('GET', '/api/search.php?q=' . rawurlencode(str_repeat('a', 201)));
     Check::that('GET search.php with q > 200 chars -> 400', $r['status'] === 400, 'HTTP ' . $r['status']);
 }

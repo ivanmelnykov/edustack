@@ -26,7 +26,7 @@ The binding specification is [PLAN.md](PLAN.md); this README describes how to ru
 
 1. Put the project in `C:\xampp\htdocs\edustack` and start **Apache** and **MySQL** in the XAMPP Control Panel.
 
-2. Create the database and load the seed data (18 verified courses, 3 platforms, 12 technologies, 1 admin):
+2. Create the database and load the seed data (22 courses, 3 platforms, 12 technologies, 1 admin):
 
    ```powershell
    C:\xampp\mysql\bin\mysql.exe -u root -e "source database/schema.sql"
@@ -228,12 +228,12 @@ $env:EDUSTACK_BASE_URL = 'http://localhost/edustack/public'; C:\xampp\php\php.ex
 
 The suite prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits with code `1` on any failure. It covers:
 
-0. **Seed data** — 18 courses, 3 platforms, 12 technologies, 35 links, only allowed course URLs.
+0. **Seed data** — 22 courses, 3 platforms, 12 technologies, 42 links, only allowed course URLs.
 1. **AI parsing & fallback** (offline, using the injectable HTTP transport) — valid/fenced JSON, dropping unknown IDs,
    invalid levels and price types; request shape (query in a separate user turn, `temperature 0`, JSON schema);
    malformed JSON, empty text, HTTP 500, HTTP 429, network failure, blocked prompt, a throwing transport, missing
    API key and empty query all return `emptyFilters()` with **no PHP warnings**.
-2. **SQL filtering & sorting** — free (4) / paid (14), platform, technology (OR), level, combined criteria, keyword
+2. **SQL filtering & sorting** — free (8) / paid (14), platform, technology (OR), level, combined criteria, keyword
    search, all four sort orders checked for monotonic order, unknown sort fallback, SQL-injection strings.
 3. **Admin auth & CRUD integrity** — bcrypt hash and `password_verify()`, course + technology links created,
    invalid technology ID → exception and **rollback** (no orphan rows), validation errors, delete with
@@ -241,7 +241,7 @@ The suite prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits with code `1
 4. **HTTP API** — anonymous `POST`/`DELETE` on `admin_courses.php` → **401**, `GET` → 405, form-encoded login → 415,
    wrong password → 401, search API metadata, free filter and the 200-character limit.
 
-Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks): **81 passed, 0 failed, 1 skipped**
+Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks): **86 passed, 0 failed, 1 skipped**
 (the live test); with `--live` on PHP 8.5 both live checks pass (≈ 0.7 s per Gemini call).
 
 ---
@@ -250,13 +250,13 @@ Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks): *
 
 | # | Steps | Expected result |
 |---|---|---|
-| 1 | Open the home page | 18 courses, sorted by rating; filter options loaded |
+| 1 | Open the home page | 22 courses, sorted by rating; filter options loaded |
 | 2 | Search *„darmowy kurs frontend dla początkujących”* | AI ticks frontend technologies (e.g. HTML/CSS, JavaScript, React, Angular, TypeScript), **Beginner** and **Free**, each with an *AI* badge; interpretation bar shown; only free beginner frontend courses listed |
 | 3 | After step 2, choose **Paid** manually | the manual choice is kept; the AI query text is not reused as a keyword |
 | 4 | Search *„advanced docker”* | previous AI selections are cleared; Docker + Advanced → *Docker for Software Development: React Apps* |
 | 5 | Search *„build 3D games”* | no AI criteria; amber notice “keyword search used”; empty state with *Show all courses* |
 | 6 | Change sort to *Price: low to high* / *Newest* | order changes without a page reload |
-| 7 | Click **Reset** | query, filters, AI highlights and sort cleared; 18 courses |
+| 7 | Click **Reset** | query, filters, AI highlights and sort cleared; 22 courses |
 | 8 | Click a course card or **Podgląd / Preview** | preview modal with title, platform, full description, level/price/rating/duration badges, technologies, destination domain and full URL; focus is on *Przejdź do kursu / Go to Course* |
 | 9 | In the modal press `Tab` repeatedly, then `Escape`; reopen and click the backdrop; reopen and click *Zamknij / Close* | focus stays inside the modal; each action closes it and focus returns to the card's Preview button |
 | 10 | Click *Przejdź do kursu / Go to Course* | the course page opens in a new tab (`noopener noreferrer`) |
@@ -304,5 +304,6 @@ edustack/
     └── verify_system.php
 ```
 
-Course data comes only from the 18 verified URLs listed in PLAN.md §2.2; descriptions are original summaries written
+Course data comes from the 18 verified URLs listed in PLAN.md §2.2 plus 4 free beginner backend courses added later
+(`seed.sql`, courses 19–22); descriptions are original summaries written
 for this project. Course titles and platform names belong to their respective owners.

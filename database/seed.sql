@@ -2,9 +2,10 @@
 -- EduStack — seed data
 -- Run AFTER database/schema.sql:  mysql -u root < database/seed.sql
 --
--- Course URLs: ONLY the 18 verified URLs from PLAN.md §2.2.
+-- Course URLs: the 18 verified URLs from PLAN.md §2.2 (courses 1-18),
+--         plus 4 free beginner backend courses (courses 19-22).
 -- Prices: decimal amounts shown in USD in the UI; 0.00 = free
---         (Coursera audit track). Pluralsight = monthly subscription
+--         (free Udemy course or Coursera audit track). Pluralsight = monthly subscription
 --         equivalent. Ratings/durations are realistic approximations.
 -- Descriptions are original summaries written for EduStack.
 -- =====================================================================
@@ -39,7 +40,7 @@ INSERT INTO technologies (id, name) VALUES
     (12, 'SQL');
 
 -- ---------------------------------------------------------------------
--- Courses (18) — created_at staggered so "newest" sorting is observable
+-- Courses (22) — created_at staggered so "newest" sorting is observable
 -- ---------------------------------------------------------------------
 INSERT INTO courses (id, title, platform_id, url, price, rating, duration, level, description, created_at) VALUES
 (1, 'HTML, CSS, and Javascript for Web Developers', 1,
@@ -148,7 +149,31 @@ INSERT INTO courses (id, title, platform_id, url, price, rating, duration, level
  'https://www.pluralsight.com/courses/python-fundamentals',
  29.00, 4.6, '5h', 'Beginner',
  'Introduces the Python language, covering its core data types, collections, functions, modules and exception handling. Learners also explore iteration, file I/O and the basics of object-oriented design in idiomatic Python. A strong foundation for automation, data science or backend development.',
- '2026-04-20 09:00:00');
+ '2026-04-20 09:00:00'),
+
+(19, 'Getting Started With PHP For Beginners', 2,
+ 'https://www.udemy.com/course/getting-started-with-php-for-beginners/',
+ 0.00, 4.7, '2h', 'Beginner',
+ 'A gentle first step into server-side programming with PHP for people who have never written backend code. It introduces the core syntax, variables, conditionals, loops and functions through short practical examples. Learners finish ready to build simple dynamic pages and move on to database work.',
+ '2026-05-18 09:00:00'),
+
+(20, 'PHP & MySQL Backend Tutorial for Beginners', 2,
+ 'https://www.udemy.com/course/php-mysql-tutorials/',
+ 0.00, 4.5, '3h', 'Beginner',
+ 'A beginner tutorial on building a database-driven backend with PHP and MySQL. It covers processing form input, connecting to a database and writing SQL queries to create, read, update and delete records. A practical starting point for anyone who wants to store and display data on a website.',
+ '2026-06-22 09:00:00'),
+
+(21, 'Python for Absolute Beginners – A Free 2-Hour Crash Course', 2,
+ 'https://www.udemy.com/course/python-for-absolute-beginners-a-free-2-hour-crash-course/',
+ 0.00, 4.2, '2h', 'Beginner',
+ 'A short crash course that introduces Python to people with no programming experience. It walks through variables, data types, conditions, loops and functions at a quick but approachable pace. A low-commitment way to try Python before choosing a longer backend or automation course.',
+ '2026-07-27 09:00:00'),
+
+(22, 'Getting Started with Node.js', 1,
+ 'https://www.coursera.org/learn/nodejs-introduction',
+ 0.00, 4.6, '10h', 'Beginner',
+ 'An introduction to running JavaScript on the server with Node.js. Learners explore modules, npm packages and asynchronous programming, then create a basic web server that responds to HTTP requests. Suited to people with a little JavaScript knowledge who want to begin backend development.',
+ '2026-08-31 09:00:00');
 
 -- ---------------------------------------------------------------------
 -- Course <-> technology tags
@@ -173,7 +198,11 @@ INSERT INTO course_technologies (course_id, technology_id) VALUES
     (15, 8), (15, 4),
     (16, 4), (16, 7),
     (17, 10), (17, 7),
-    (18, 5);
+    (18, 5),
+    (19, 1),
+    (20, 1), (20, 2), (20, 12),
+    (21, 5),
+    (22, 9), (22, 3);
 
 -- ---------------------------------------------------------------------
 -- Admin account (LOCAL DEVELOPMENT ONLY — change before any deployment)
