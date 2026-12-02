@@ -151,16 +151,17 @@ Full URLs (exact, row # = seed order). No other course URLs may appear in seed d
 - Also `GET ?meta=1` → `{ success, platforms, technologies }` to populate sidebar/admin form.
 
 ### 3.4 `public/api/auth.php`
-- `session_start()` with `cookie_httponly`, `cookie_samesite=Lax`.
+- Session helpers live in `src/bootstrap.php`: `edustack_start_session()` (cookie `EDUSTACKSESSID`, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `use_strict_mode`), `edustack_current_admin()` (2 h idle timeout), `edustack_end_session()`, `edustack_read_json_body()`.
+- POST bodies must be `Content-Type: application/json` (else 415) — this also blocks classic cross-site form CSRF.
 - `GET` → `{ success: true, authenticated: bool, username|null }` (status).
-- `POST {action:"login", username, password}` (JSON body) → prepared `SELECT id, username, password_hash FROM admins WHERE username = ?` → `password_verify()` → `session_regenerate_id(true)`, set `$_SESSION['admin_id']`, `$_SESSION['admin_username']`; failure → 401 with a generic message.
+- `POST {action:"login", username, password}` (JSON body) → prepared `SELECT id, username, password_hash FROM admins WHERE username = ?` → `password_verify()` (a dummy bcrypt check runs for unknown usernames so timing does not reveal them) → `session_regenerate_id(true)`, set `$_SESSION['admin_id']`, `$_SESSION['admin_username']`, `$_SESSION['last_activity']`; failure → 401 with a generic message after a 300 ms delay.
 - `POST {action:"logout"}` → clear session, destroy, 200.
 
 ### 3.5 `public/api/admin_courses.php`
 - Requires `$_SESSION['admin_id']`, otherwise **HTTP 401 Unauthorized** `{success:false, error:"Unauthorized"}` for all write methods.
-- `POST` (JSON: title, platform_id, url, price, rating, duration, level, description, tech_ids[]) → `createCourse()` → 201 `{success, id}`; validation error → 400.
-- `DELETE ?id=N` → `deleteCourse()` → 200, or 404 if not found.
-- Other methods → 405 with `Allow` header.
+- `POST` (JSON: title, platform_id, url, price, rating, duration, level, description, tech_ids[]) → `createCourse()` → 201 `{success, id, course}`; validation error, unknown platform/technology id (SQLSTATE 23000, transaction rolled back) or non-array `tech_ids` → 400; non-JSON body → 415.
+- `DELETE ?id=N` → `deleteCourse()` → 200 `{success, id}`, 400 for a non-positive/non-integer id, 404 if not found.
+- Other methods → 405 with `Allow` header (checked before authentication).
 
 ## 4. Frontend
 
