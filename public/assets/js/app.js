@@ -293,7 +293,7 @@ async function fetchCourses({ useAi = false, query = '' } = {}) {
         if (useAi) {
             // When the AI recognised criteria, the raw text is no longer a keyword.
             state.activeKeyword = data.ai_used ? '' : q;
-            syncAiFilters(data.ai_filters, data.filters, data.ai_status, q);
+            syncAiFilters(data.ai_filters, data.filters, data.ai_status, q, data.relaxed ?? []);
         }
 
         state.courses = data.courses;
@@ -325,8 +325,9 @@ async function fetchCourses({ useAi = false, query = '' } = {}) {
  * @param {object} effective  filters actually applied by the backend
  * @param {'ok'|'disabled'|'skipped'|'error'} aiStatus
  * @param {string} query      the user's natural-language query
+ * @param {string[]} relaxed  criteria dropped to find close matches
  */
-function syncAiFilters(aiFilters, effective, aiStatus, query) {
+function syncAiFilters(aiFilters, effective, aiStatus, query, relaxed) {
     clearAiSelections();
 
     const techIds = new Set((aiFilters?.ai_tech_ids ?? []).map(String));
@@ -336,13 +337,13 @@ function syncAiFilters(aiFilters, effective, aiStatus, query) {
 
     if (hasAi) {
         markAiOptions('tech_ids', techIds);
-        markAiOptions('levels', levels);
+        if (!relaxed.includes('levels')) markAiOptions('levels', levels);
         if (priceType && (effective?.price_type ?? null) === priceType) {
             markAiOptions('price_type', new Set([priceType]));
         }
     }
 
-    renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType });
+    renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType, relaxed });
 }
 
 /** Checks + highlights the options of one filter group that the AI matched. */
@@ -384,18 +385,20 @@ function clearAiSelections() {
     dom.aiBar.replaceChildren();
 }
 
-function renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType }) {
+function renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType, relaxed }) {
     if (!query) return;
 
     if (hasAi) {
-        const chips = [
-            ...[...techIds].map((id) => techNameById(Number(id))),
-            ...[...levels].map((level) => LEVEL_LABELS[level] ?? level),
-            ...(priceType ? [PRICE_LABELS[priceType]] : []),
-        ].map((text) => el('span', {
-            className: 'rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200',
+        const chip = (text, dropped = false) => el('span', {
+            className: `rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200 ${dropped ? 'line-through opacity-60' : ''}`,
+            title: dropped ? 'Pominięte / Not applied' : undefined,
             text,
-        }));
+        });
+        const chips = [
+            ...[...techIds].map((id) => chip(techNameById(Number(id)))),
+            ...[...levels].map((level) => chip(LEVEL_LABELS[level] ?? level, relaxed.includes('levels'))),
+            ...(priceType ? [chip(PRICE_LABELS[priceType], relaxed.includes('price_type'))] : []),
+        ];
 
         dom.aiBar.className = 'mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900';
         dom.aiBar.replaceChildren(
@@ -408,6 +411,7 @@ function renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType }) {
                 dataset: { action: 'reset' },
                 text: 'Reset',
             }),
+            ...(relaxed.length > 0 ? [closeMatchNotice(relaxed, priceType)] : []),
         );
         return;
     }
@@ -422,6 +426,25 @@ function renderAiBar({ hasAi, aiStatus, query, techIds, levels, priceType }) {
         svgIcon(ICONS.sparkles, 'h-5 w-5 shrink-0 text-amber-600'),
         el('span', { text: notices[aiStatus] ?? notices.ok }),
     );
+}
+
+/** Warns that the listed courses are close matches and says which criteria they ignore. */
+function closeMatchNotice(relaxed, priceType) {
+    const pl = [];
+    const en = [];
+    if (relaxed.includes('price_type')) {
+        const free = priceType === 'free';
+        pl.push(free ? 'nie są to tylko darmowe kursy' : 'nie są to tylko płatne kursy');
+        en.push(free ? 'they are NOT free' : 'they are NOT paid');
+    }
+    if (relaxed.includes('levels')) {
+        pl.push('poziom może być inny');
+        en.push('the level may differ');
+    }
+    return el('p', {
+        className: 'close-match-notice w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-medium text-amber-900',
+        text: `Brak dokładnych wyników. Pokazujemy zbliżone kursy: ${pl.join(', ')}. / No exact matches. Showing close matches: ${en.join(', ')}.`,
+    });
 }
 
 // ---------------------------------------------------------------- reset
@@ -996,6 +1019,8 @@ function bindEvents() {
     });
 
     dom.filtersForm.addEventListener('change', (event) => {
+        // Results now follow the user's own filters, so the close-match notice is stale.
+        dom.aiBar.querySelector('.close-match-notice')?.remove();
         // A manual change makes an AI-selected option the user's own choice.
         // For radios every option of the group changes, so clear the whole group.
         const target = event.target;

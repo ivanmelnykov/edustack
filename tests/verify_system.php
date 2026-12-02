@@ -269,6 +269,21 @@ sort($backend);
 Check::that('broad backend tech list matches ANY technology (8 courses)',
     $backend === [2, 8, 10, 11, 12, 13, 14, 18], Check::export($backend));
 
+$wanted = ['tech_ids' => [1, 9, 5, 2, 12], 'levels' => ['Beginner'], 'price_type' => 'free'];
+$close = $model->findCoursesWithFallback($wanted, ['price_type', 'levels']);
+$closeIds = $ids($close['courses']);
+sort($closeIds);
+Check::that('fallback: free Beginner backend -> paid Beginner backend, price relaxed',
+    $close['relaxed'] === ['price_type'] && $closeIds === [8, 10, 11, 13, 18]
+    && $close['filters']['price_type'] === null && $close['filters']['levels'] === ['Beginner'],
+    Check::export([$close['relaxed'], $closeIds]));
+$strict = $model->findCoursesWithFallback($wanted, []);
+Check::that('fallback: manual criteria are never dropped', $strict['courses'] === [] && $strict['relaxed'] === []);
+$byLevel = $model->findCoursesWithFallback(['tech_ids' => [6], 'levels' => ['Advanced'], 'price_type' => 'free'], ['price_type', 'levels']);
+Check::that('fallback: drops levels when dropping price is not enough', $byLevel['relaxed'] === ['levels'], Check::export($byLevel['relaxed']));
+$exact = $model->findCoursesWithFallback(['tech_ids' => [6], 'price_type' => 'free'], ['price_type']);
+Check::that('fallback: exact matches are returned unchanged', $exact['relaxed'] === [] && count($exact['courses']) === 4);
+
 $adv = $ids($model->findCourses(['levels' => ['Advanced']]));
 Check::that('levels=[Advanced] -> course 17', $adv === [17], Check::export($adv));
 Check::that('levels=[Beginner, Intermediate] -> 17 courses', count($model->findCourses(['levels' => ['Beginner', 'Intermediate']])) === 17);

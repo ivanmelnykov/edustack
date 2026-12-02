@@ -14,8 +14,13 @@
  *   ai              1 = analyse q with Gemini (AiSearchService) and merge the result
  *   meta            1 = return {platforms, technologies} for the sidebar instead
  *
+ * When an AI search has no exact match, the price type and/or levels chosen by the
+ * AI (never manual ones) are dropped and `relaxed` names them; `filters` always
+ * echoes what was actually applied.
+ *
  * Response:
- *   { success, count, courses: [...], ai_used: bool, ai_status: ok|disabled|skipped|error,
+ *   { success, count, courses: [...], relaxed: ("price_type"|"levels")[],
+ *     ai_used: bool, ai_status: ok|disabled|skipped|error,
  *     ai_filters: { ai_tech_ids: int[], ai_levels: string[], ai_price_type: "free"|"paid"|null } }
  */
 
@@ -96,6 +101,7 @@ try {
     $aiFilters = AiSearchService::emptyFilters();
     $aiUsed = false;
     $aiStatus = AiSearchService::STATUS_SKIPPED;
+    $relaxable = []; // criteria that came from the AI only
 
     if (($_GET['ai'] ?? '') === '1' && $q !== '') {
         $ai = new AiSearchService($config['pdo'], $config['gemini_api_key']);
@@ -104,6 +110,12 @@ try {
 
         if (AiSearchService::hasFilters($aiFilters)) {
             $aiUsed = true;
+            if ($filters['price_type'] === null && $aiFilters['ai_price_type'] !== null) {
+                $relaxable[] = 'price_type';
+            }
+            if ($filters['levels'] === [] && $aiFilters['ai_levels'] !== []) {
+                $relaxable[] = 'levels';
+            }
             $filters['tech_ids'] = array_values(array_unique(array_merge(
                 array_map('intval', $filters['tech_ids']),
                 $aiFilters['ai_tech_ids']
@@ -116,12 +128,15 @@ try {
         }
     }
 
-    $courses = $model->findCourses($filters);
+    $result = $model->findCoursesWithFallback($filters, $relaxable);
+    $courses = $result['courses'];
+    $filters = $result['filters'];
 
     edustack_json([
         'success'    => true,
         'count'      => count($courses),
         'courses'    => $courses,
+        'relaxed'    => $result['relaxed'],
         'ai_used'    => $aiUsed,
         'ai_status'  => $aiStatus,
         'ai_filters' => $aiFilters,

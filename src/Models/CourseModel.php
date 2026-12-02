@@ -107,6 +107,36 @@ final class CourseModel
     }
 
     /**
+     * findCourses() with a "close matches" fallback: when nothing matches exactly,
+     * retries without the price type, then without levels, then without both, and
+     * returns the first non-empty result. Only criteria named in $relaxable may be
+     * dropped; technologies and platforms are always kept.
+     *
+     * @param array<string, mixed> $filters  same shape as findCourses()
+     * @param list<string>         $relaxable subset of ['price_type', 'levels']
+     * @return array{courses: list<array<string, mixed>>, filters: array<string, mixed>, relaxed: list<string>}
+     *         filters = the ones actually applied; relaxed = [] for exact (or no) results
+     */
+    public function findCoursesWithFallback(array $filters, array $relaxable): array
+    {
+        $courses = $this->findCourses($filters);
+        if ($courses === []) {
+            $dropped = ['price_type' => null, 'levels' => []];
+            foreach ([['price_type'], ['levels'], ['price_type', 'levels']] as $attempt) {
+                if (array_diff($attempt, $relaxable) !== []) {
+                    continue;
+                }
+                $relaxedFilters = array_replace($filters, array_intersect_key($dropped, array_flip($attempt)));
+                $matches = $this->findCourses($relaxedFilters);
+                if ($matches !== []) {
+                    return ['courses' => $matches, 'filters' => $relaxedFilters, 'relaxed' => $attempt];
+                }
+            }
+        }
+        return ['courses' => $courses, 'filters' => $filters, 'relaxed' => []];
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getCourseById(int $id): ?array
