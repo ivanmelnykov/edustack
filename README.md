@@ -64,9 +64,12 @@ The binding specification is [PLAN.md](PLAN.md); this README describes how to ru
    ```
    and open http://127.0.0.1:8099/.
 
-> **Deployment note.** Only `public/` is meant to be web-accessible. With the default XAMPP layout the whole project
-> folder is under `htdocs`, so `config/`, `database/` and `src/` can also be requested over HTTP. For anything beyond
-> local development, point the Apache `DocumentRoot` (or a VirtualHost) at `public/`.
+> **Web root.** Only `public/` is meant to be web-accessible. Because the default XAMPP layout puts the whole project
+> under `htdocs`, the root [`.htaccess`](.htaccess) denies every request (`Require all denied`) and
+> [`public/.htaccess`](public/.htaccess) re-allows the web root — so `config/`, `database/`, `src/`, `views/`, `tests/`,
+> `.git/` and the project files answer **403**, and so does `http://localhost/edustack/` itself (use `/edustack/public/`).
+> This needs `AllowOverride All` (the XAMPP default for `htdocs`). For a real deployment, point the Apache
+> `DocumentRoot` (or a VirtualHost) at `public/` instead.
 
 ### Admin account (development only)
 
@@ -274,6 +277,7 @@ Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks): *
 ```
 edustack/
 ├── .gitignore              # excludes config/database.php and .env
+├── .htaccess               # Apache: deny everything outside public/
 ├── PLAN.md                 # binding implementation roadmap
 ├── README.md
 ├── config/
@@ -289,6 +293,7 @@ edustack/
 ├── views/
 │   └── home.php
 ├── public/
+│   ├── .htaccess          # Apache: re-allow the web root
 │   ├── index.php
 │   ├── api/
 │   │   ├── search.php

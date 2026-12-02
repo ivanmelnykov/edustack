@@ -1,0 +1,6 @@
+# EduStack — only public/ is meant to be served over HTTP.
+# Under the default XAMPP layout (htdocs/edustack/) this blocks config/,
+# database/, src/, views/, tests/, .git/ and the project files.
+# public/.htaccess re-allows the web root.
+Require all denied
+Options -Indexes

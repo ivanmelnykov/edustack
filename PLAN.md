@@ -17,6 +17,7 @@
 ```
 edustack/
 ├── .gitignore
+├── .htaccess              # Apache: deny everything outside public/ (added after M7)
 ├── PLAN.md
 ├── README.md
 ├── config/
@@ -31,6 +32,7 @@ edustack/
 ├── views/
 │   └── home.php
 ├── public/
+│   ├── .htaccess          # Apache: re-allow the web root, no directory listings
 │   ├── index.php
 │   ├── api/
 │   │   ├── search.php
@@ -202,6 +204,8 @@ Requirements; setup (XAMPP, `mysql -u root < database/schema.sql`, `… < databa
 6. **M5** — `views/home.php`, `public/index.php`, `app.js` (catalog, filters, sort, `syncAiFilters`, Reset). ✅
 7. **M6** — Course Preview Modal (`openCoursePreview`) + Admin drawer. ✅
 8. **M7** — `tests/verify_system.php` (all green) + `README.md`. ✅
+
+9. **M7.1** — Hardening: `.htaccess` (project root, `Require all denied`) + `public/.htaccess` (`Require all granted`, `Options -Indexes`) so that under the default XAMPP layout (`htdocs/edustack/`) only `public/` is reachable over HTTP; `config/`, `database/` (incl. the dev-password comment in `seed.sql`), `src/`, `views/`, `tests/`, `.git/` and the Markdown files return 403. Uses only `mod_authz_core` (no `mod_rewrite` dependency); ignored by PHP's built-in server, which serves `public/` via `-t public` anyway. ✅
 
 ## 8. Definition of done
 - All files from §1 exist at the exact paths; names in §2–§4 match exactly.

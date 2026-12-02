@@ -1,0 +1,4 @@
+# EduStack web root — re-allow access denied by ../.htaccess.
+Require all granted
+Options -Indexes
+DirectoryIndex index.php
