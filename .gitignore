@@ -1,0 +1,10 @@
+config/database.php
+.env
+.env.*
+!.env.example
+/vendor/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
