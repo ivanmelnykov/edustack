@@ -120,10 +120,12 @@ Full URLs (exact, row # = seed order). No other course URLs may appear in seed d
 - `public function analyzeQuery(string $query): array` → always returns the normalised shape
   `{"ai_tech_ids": int[], "ai_levels": string[], "ai_price_type": "free"|"paid"|null}`.
 - `private function getTechnologies(): array` — `SELECT id, name FROM technologies ORDER BY name` (prepared).
-- `private function buildPrompt(string $query, array $technologies): string` — system instructions: user query may be Polish or English; return ONLY JSON matching the schema; use only IDs from the provided `id: name` list; map intent (e.g. "frontend" → HTML/CSS, JavaScript, React, Angular, TypeScript; "dla początkujących" → Beginner; "darmowy"/"free" → free); return empty arrays/null when nothing relevant (e.g. "build 3D games" has no matching tech → empty filters).
-- `private function callGemini(string $prompt): ?string` — POST `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, API key in header `x-goog-api-key`, `generationConfig.responseMimeType = "application/json"`, `temperature = 0`, cURL timeouts (connect 5s, total 10s). Returns `null` on cURL error, non-200 (incl. 429 rate limit), or missing `candidates[0].content.parts[0].text`.
+- `private function buildPrompt(array $technologies): string` — system instructions (the user query is deliberately NOT embedded; it is sent as a separate user turn so instructions and untrusted input stay apart): user query may be Polish or English; return ONLY JSON matching the schema; use only IDs from the provided `id: name` list; map intent (e.g. "frontend" → HTML/CSS, JavaScript, React, Angular, TypeScript; "dla początkujących" → Beginner; "darmowy"/"free" → free); return empty arrays/null when nothing relevant (e.g. "build 3D games" has no matching tech → empty filters).
+- `private function callGemini(string $systemPrompt, string $query): ?string` — POST `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, API key in header `x-goog-api-key`, `systemInstruction` = system prompt, user turn = query, `generationConfig.responseMimeType = "application/json"` + `responseSchema` (structured output), `temperature = 0`, `thinkingBudget = 0`, cURL timeouts (connect 5s, total 10s), TLS verification on. Returns `null` on cURL error, non-200 (incl. 429 rate limit), or missing `candidates[0].content.parts[0].text`.
 - `public function parseAiResponse(string $rawText): array` — strips optional ```json fences, `json_decode` with `JSON_THROW_ON_ERROR` inside try/catch, then **validates**: tech IDs → ints that exist in the DB technology list (unique); levels → intersect with the ENUM whitelist; price type → `free`/`paid` else `null`.
 - `public static function emptyFilters(): array` — the fallback shape.
+- `public static function hasFilters(array $filters): bool` — true when any AI criterion is set.
+- `public function getLastStatus(): string` — `ok` | `disabled` (no key) | `skipped` (empty query) | `error` (fallback taken); exposed by the API as `ai_status` so the UI can tell "AI unavailable" from "nothing recognised".
 - **Graceful fallback:** empty API key, empty query, cURL/HTTP failure, rate limit, invalid JSON → `emptyFilters()`; no warnings/notices (no `@` suppression — explicit checks + try/catch), errors logged via `error_log()` only.
 
 ### 3.2 `src/Models/CourseModel.php` — `EduStack\Models\CourseModel`
@@ -145,7 +147,7 @@ Full URLs (exact, row # = seed order). No other course URLs may appear in seed d
 ### 3.3 `public/api/search.php` (GET)
 - Params: `q`, `platform_ids[]`, `tech_ids[]`, `levels[]`, `price_type`, `sort`, `ai` (`1` = run AI analysis on `q`).
 - Flow: sanitize/cast input → if `ai=1` and `q` non-empty, `AiSearchService::analyzeQuery()` → merge AI filters into manual filters (union for arrays; AI price type only if manual is empty) → **if AI returned any non-empty filter, the free-text `q` is not applied as a LIKE condition** (AI interpretation replaces keyword matching, otherwise "darmowy kurs frontend" would match nothing); else keyword search continues → `CourseModel::findCourses()`.
-- Response: `{ success, courses: [...], ai_filters: {ai_tech_ids, ai_levels, ai_price_type}, ai_used: bool, count }`.
+- Response: `{ success, courses: [...], ai_filters: {ai_tech_ids, ai_levels, ai_price_type}, ai_used: bool, ai_status, count, filters }` (`filters` = the effective filters after merging).
 - Also `GET ?meta=1` → `{ success, platforms, technologies }` to populate sidebar/admin form.
 
 ### 3.4 `public/api/auth.php`

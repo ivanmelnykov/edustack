@@ -11,11 +11,11 @@
  *   levels[]        Beginner|Intermediate|Advanced
  *   price_type      free|paid   (anything else = all)
  *   sort            rating_desc|price_asc|price_desc|newest (default rating_desc)
- *   ai              1 = analyse q with Gemini (wired in milestone M3)
+ *   ai              1 = analyse q with Gemini (AiSearchService) and merge the result
  *   meta            1 = return {platforms, technologies} for the sidebar instead
  *
  * Response:
- *   { success, count, courses: [...], ai_used: bool,
+ *   { success, count, courses: [...], ai_used: bool, ai_status: ok|disabled|skipped|error,
  *     ai_filters: { ai_tech_ids: int[], ai_levels: string[], ai_price_type: "free"|"paid"|null } }
  */
 
@@ -24,6 +24,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/bootstrap.php';
 
 use EduStack\Models\CourseModel;
+use EduStack\Services\AiSearchService;
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     edustack_json_error('Method Not Allowed', 405, ['Allow' => 'GET']);
@@ -84,9 +85,36 @@ try {
         'sort'         => array_key_exists($sort, CourseModel::SORT_OPTIONS) ? $sort : CourseModel::DEFAULT_SORT,
     ];
 
-    // AI analysis (Gemini) is merged here in milestone M3.
-    $aiFilters = ['ai_tech_ids' => [], 'ai_levels' => [], 'ai_price_type' => null];
+    // ---- AI analysis (Gemini) -------------------------------------------
+    // ai=1 + non-empty q: the query is translated into structured filters.
+    // AI filters are UNIONed with manual ones (arrays); the AI price type is
+    // applied only when no manual price type is set. When the AI produced any
+    // filter, the raw text is NOT used as a LIKE condition (the AI
+    // interpretation replaces keyword matching — otherwise "darmowy kurs
+    // frontend" would match no title). With no AI filters (no key, failure,
+    // or nothing recognised) the keyword search continues unchanged.
+    $aiFilters = AiSearchService::emptyFilters();
     $aiUsed = false;
+    $aiStatus = AiSearchService::STATUS_SKIPPED;
+
+    if (($_GET['ai'] ?? '') === '1' && $q !== '') {
+        $ai = new AiSearchService($config['pdo'], $config['gemini_api_key']);
+        $aiFilters = $ai->analyzeQuery($q);
+        $aiStatus = $ai->getLastStatus();
+
+        if (AiSearchService::hasFilters($aiFilters)) {
+            $aiUsed = true;
+            $filters['tech_ids'] = array_values(array_unique(array_merge(
+                array_map('intval', $filters['tech_ids']),
+                $aiFilters['ai_tech_ids']
+            )));
+            $filters['levels'] = array_values(array_unique(array_merge($filters['levels'], $aiFilters['ai_levels'])));
+            if ($filters['price_type'] === null) {
+                $filters['price_type'] = $aiFilters['ai_price_type'];
+            }
+            $filters['q'] = '';
+        }
+    }
 
     $courses = $model->findCourses($filters);
 
@@ -95,6 +123,7 @@ try {
         'count'      => count($courses),
         'courses'    => $courses,
         'ai_used'    => $aiUsed,
+        'ai_status'  => $aiStatus,
         'ai_filters' => $aiFilters,
         'filters'    => [
             'q'            => $filters['q'],
