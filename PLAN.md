@@ -201,7 +201,7 @@ Requirements; setup (XAMPP, `mysql -u root < database/schema.sql`, `… < databa
 5. **M4** — `auth.php`, `admin_courses.php`. ✅
 6. **M5** — `views/home.php`, `public/index.php`, `app.js` (catalog, filters, sort, `syncAiFilters`, Reset). ✅
 7. **M6** — Course Preview Modal (`openCoursePreview`) + Admin drawer. ✅
-8. **M7** — `tests/verify_system.php` (all green) + `README.md`.
+8. **M7** — `tests/verify_system.php` (all green) + `README.md`. ✅
 
 ## 8. Definition of done
 - All files from §1 exist at the exact paths; names in §2–§4 match exactly.
