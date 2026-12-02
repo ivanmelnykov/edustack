@@ -238,9 +238,14 @@ final class AiSearchService
             '',
             'Rules:',
             '- Respond with ONLY a JSON object: {"ai_tech_ids": int[], "ai_levels": string[], "ai_price_type": "free"|"paid"|null}.',
-            '- Map broad intents to technologies, e.g. "frontend" -> HTML/CSS, JavaScript, TypeScript, React, Angular;'
-                . ' "backend" -> PHP, Node.js, Python, MySQL, SQL; "bazy danych"/"databases" -> MySQL, SQL;'
-                . ' "konteneryzacja"/"containers" -> Docker.',
+            '- Technologies are matched with OR: a course needs only ONE of the returned ids. For a broad query,'
+                . ' return EVERY listed technology that belongs to that area, not just the most typical one.',
+            '- Map broad intents to technologies, e.g. "frontend"/"front-end" -> HTML/CSS, JavaScript, TypeScript,'
+                . ' React, Angular; "backend"/"back-end"/"server-side" -> PHP, Node.js, Python, MySQL, SQL;'
+                . ' "full stack" -> both the frontend and the backend lists;'
+                . ' "bazy danych"/"databases" -> MySQL, SQL; "konteneryzacja"/"containers" -> Docker.',
+            '- A broad area alone ("backend", "frontend course") sets only ai_tech_ids: ai_levels stays [] and'
+                . ' ai_price_type stays null.',
             '- Levels: "dla początkujących", "od zera", "beginner", "basics" -> Beginner;'
                 . ' "średniozaawansowany", "intermediate" -> Intermediate; "zaawansowany", "expert", "advanced" -> Advanced.',
             '- Price: "darmowy", "bezpłatny", "za darmo", "free" -> "free"; "płatny", "paid", "premium" -> "paid".',

@@ -264,6 +264,11 @@ Check::that('tech_ids=[PHP] -> courses 13, 14', $php === [13, 14], Check::export
 $reactOrAngular = $model->findCourses(['tech_ids' => [7, 8]]);
 Check::that('tech_ids=[React, Angular] uses OR semantics (5 courses)', count($reactOrAngular) === 5, Check::export($ids($reactOrAngular)));
 
+$backend = $ids($model->findCourses(['tech_ids' => [1, 9, 5, 2, 12]]));
+sort($backend);
+Check::that('broad backend tech list matches ANY technology (8 courses)',
+    $backend === [2, 8, 10, 11, 12, 13, 14, 18], Check::export($backend));
+
 $adv = $ids($model->findCourses(['levels' => ['Advanced']]));
 Check::that('levels=[Advanced] -> course 17', $adv === [17], Check::export($adv));
 Check::that('levels=[Beginner, Intermediate] -> 17 courses', count($model->findCourses(['levels' => ['Beginner', 'Intermediate']])) === 17);
