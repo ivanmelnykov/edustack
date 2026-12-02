@@ -178,6 +178,7 @@ Full URLs (exact, row # = seed order). No other course URLs may appear in seed d
 - `renderCourses(courses)` — cards built with `document.createElement` / `textContent` only (no `innerHTML` with data → XSS-safe). Card shows title, platform badge, level, price, rating, technologies, and a "Podgląd / Preview" button. Clicking the card or the button calls `openCoursePreview(course)`; cards do **not** link out directly.
 - **`openCoursePreview(course)`** — accessible modal (`role="dialog"`, `aria-modal="true"`, `aria-labelledby`), focus moved into the modal, focus trap, focus restored to the trigger on close. Shows: full title + platform badge; full `description`; badges for level, price (`Darmowy / Free` when `0.00`, otherwise `Intl.NumberFormat` currency), rating `★ X.X / 5.0`, duration, all technology tags; safe URL preview (hostname highlighted + full URL as text, only `http:`/`https:` accepted via `new URL()`); CTA `<a>` "Przejdź do kursu / Go to Course" with `target="_blank" rel="noopener noreferrer"`; "Zamknij / Close" button. Closes on `Escape`, backdrop click, or Close.
 - **Admin drawer**: logged out → login form (POST `auth.php`); logged in → Add Course form (title, platform select, URL, price, rating, duration, level, `description` textarea, multi-tech checkboxes) POSTing JSON to `admin_courses.php`, Delete buttons on cards/list (with `confirm()`), Logout. On 401 the UI drops back to the login form. Success/error toasts; list refresh after create/delete.
+  - *Implementation notes (M6):* both dialogs share one dialog manager (`openDialog()` / `closeDialog()`): background siblings get `inert` + body scroll lock, `Tab`/`Shift+Tab` are trapped, `Escape` and any `[data-dialog-close]` element (backdrop, ✕, "Zamknij / Close") close it, focus returns to the trigger (or the search box if the trigger was re-rendered). Auth state comes from `GET auth.php` on load (session survives reloads). Delete buttons appear on cards only while logged in; the drawer lists the full catalog (`search.php?sort=newest`) with Delete per row. The client blocks non-http(s) URLs (`safeExternalUrl()`) before POSTing; the server still validates everything. Toasts live in an `aria-live` region excluded from `inert`.
 
 ## 5. Verification suite — `tests/verify_system.php`
 CLI-only (`php tests/verify_system.php`; exits if `PHP_SAPI !== 'cli'`). Minimal built-in assertion helper printing `[PASS]/[FAIL]` per check and a summary; exit code 1 on any failure (thesis evaluation chapter reports the output).
@@ -194,12 +195,12 @@ Requirements; setup (XAMPP, `mysql -u root < database/schema.sql`, `… < databa
 
 ## 7. Implementation milestones (commit per milestone)
 1. **M0** — Roadmap: `PLAN.md`, `.gitignore`, `git init`. ✅
-2. **M1** — Database: `schema.sql`, `seed.sql` (18 verified courses), `config/database.example.php`.
-3. **M2** — `CourseModel` (find/create/delete + meta) + `public/api/search.php` (non-AI).
-4. **M3** — `AiSearchService` + AI merge in `search.php`.
-5. **M4** — `auth.php`, `admin_courses.php`.
-6. **M5** — `views/home.php`, `public/index.php`, `app.js` (catalog, filters, sort, `syncAiFilters`, Reset).
-7. **M6** — Course Preview Modal (`openCoursePreview`) + Admin drawer.
+2. **M1** — Database: `schema.sql`, `seed.sql` (18 verified courses), `config/database.example.php`. ✅
+3. **M2** — `CourseModel` (find/create/delete + meta) + `public/api/search.php` (non-AI). ✅
+4. **M3** — `AiSearchService` + AI merge in `search.php`. ✅
+5. **M4** — `auth.php`, `admin_courses.php`. ✅
+6. **M5** — `views/home.php`, `public/index.php`, `app.js` (catalog, filters, sort, `syncAiFilters`, Reset). ✅
+7. **M6** — Course Preview Modal (`openCoursePreview`) + Admin drawer. ✅
 8. **M7** — `tests/verify_system.php` (all green) + `README.md`.
 
 ## 8. Definition of done
