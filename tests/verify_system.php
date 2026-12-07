@@ -165,7 +165,7 @@ Check::that('valid JSON -> status "ok" and hasFilters()', $ai->getLastStatus() =
 $req = json_decode((string) end($requests)['body'], true);
 $systemText = (string) ($req['systemInstruction']['parts'][0]['text'] ?? '');
 $userText = (string) ($req['contents'][0]['parts'][0]['text'] ?? '');
-Check::that('request targets gemini-2.5-flash generateContent', str_contains((string) end($requests)['url'], 'gemini-2.5-flash:generateContent'));
+Check::that('request targets gemini-3.5-flash-lite generateContent', str_contains((string) end($requests)['url'], 'gemini-3.5-flash-lite:generateContent'));
 Check::that('user query sent as separate user turn, not inside system prompt',
     str_contains($userText, 'darmowy kurs frontend') && !str_contains($systemText, 'darmowy kurs frontend'));
 Check::that('system prompt lists technologies as "id: name"', str_contains($systemText, '1: PHP') && str_contains($systemText, '12: SQL'));

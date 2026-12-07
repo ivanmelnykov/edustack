@@ -3,7 +3,7 @@
  * EduStack — AiSearchService
  *
  * Translates a natural-language query (Polish or English) into structured
- * catalog filters using the Google Gemini REST API (gemini-2.5-flash):
+ * catalog filters using the Google Gemini REST API (gemini-3.5-flash-lite):
  *
  *   {"ai_tech_ids": int[], "ai_levels": string[], "ai_price_type": "free"|"paid"|null}
  *
@@ -27,7 +27,7 @@ use Throwable;
 
 final class AiSearchService
 {
-    public const MODEL = 'gemini-2.5-flash';
+    public const MODEL = 'gemini-3.5-flash-lite';
     public const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/' . self::MODEL . ':generateContent';
 
     public const CONNECT_TIMEOUT = 5;   // seconds
@@ -284,8 +284,8 @@ final class AiSearchService
                     ],
                     'required' => ['ai_tech_ids', 'ai_levels', 'ai_price_type'],
                 ],
-                // Short classification task: disable "thinking" for lower latency.
-                'thinkingConfig' => ['thinkingBudget' => 0],
+                // Short classification task: minimal "thinking" for lower latency.
+                'thinkingConfig' => ['thinkingLevel' => 'minimal'],
             ],
         ];
 

@@ -5,7 +5,7 @@ Practical artifact of the BEng thesis *„Opracowanie systemu do inteligentnego 
 
 EduStack aggregates IT courses from **Coursera**, **Udemy** and **Pluralsight** into one catalog and lets users search it
 in natural language (Polish or English). A query such as *„darmowy kurs frontend dla początkujących”* is interpreted by
-**Google Gemini** (`gemini-2.5-flash`) into structured filters (technologies, level, price type), which are applied to the
+**Google Gemini** (`gemini-3.5-flash-lite`) into structured filters (technologies, level, price type), which are applied to the
 catalog and shown in the sidebar. When the AI is unavailable the system falls back to keyword search.
 
 The binding specification is [PLAN.md](PLAN.md); this README describes how to run and verify the system.
@@ -106,7 +106,8 @@ Layered architecture without a framework; the browser talks to the backend only 
 └───────────────┬───────────────┘      └───────────────┬───────────────────┘
                 │                                      │ HTTPS, x-goog-api-key
 ┌───────────────▼───────────────┐      ┌───────────────▼───────────────────┐
-│ MySQL / MariaDB `edustack`     │      │ gemini-2.5-flash:generateContent  │
+│ MySQL / MariaDB `edustack`     │      │ gemini-3.5-flash-lite             │
+│                                │      │ :generateContent                  │
 └───────────────────────────────┘      └───────────────────────────────────┘
 ```
 
@@ -241,8 +242,8 @@ The suite prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits with code `1
 4. **HTTP API** — anonymous `POST`/`DELETE` on `admin_courses.php` → **401**, `GET` → 405, form-encoded login → 415,
    wrong password → 401, search API metadata, free filter and the 200-character limit.
 
-Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks): **86 passed, 0 failed, 1 skipped**
-(the live test); with `--live` on PHP 8.5 both live checks pass (≈ 0.7 s per Gemini call).
+Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks and `--live`): **88 passed, 0 failed,
+0 skipped** (≈ 0.8–1.2 s per Gemini call). The live checks depend on the external service and can fail intermittently.
 
 ---
 
