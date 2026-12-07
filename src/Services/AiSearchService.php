@@ -41,7 +41,7 @@ final class AiSearchService
     public const STATUS_ERROR    = 'error';     // HTTP/network/parse failure -> fallback
 
     /** @var callable(string, string): array{status: int, body: string|false} */
-    private $httpClient;
+    private mixed $httpClient = null;
 
     /** @var array<int, string>|null technologies.id => name (lazy cache) */
     private ?array $technologies = null;
@@ -269,7 +269,6 @@ final class AiSearchService
                 'parts' => [['text' => 'Search query: ' . $query]],
             ]],
             'generationConfig' => [
-                'temperature'      => 0,
                 'maxOutputTokens'  => 256,
                 'responseMimeType' => 'application/json',
                 'responseSchema'   => [

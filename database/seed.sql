@@ -4,9 +4,12 @@
 --
 -- Course URLs: the 18 verified URLs from PLAN.md §2.2 (courses 1-18),
 --         plus 4 free beginner backend courses (courses 19-22).
--- Prices: decimal amounts shown in USD in the UI; 0.00 = free
---         (free Udemy course or Coursera audit track). Pluralsight = monthly subscription
---         equivalent. Ratings/durations are realistic approximations.
+-- Prices: PLN, checked against provider offers on 7 December 2026; 0.00 = free
+--   Udemy:       current price on the Polish storefront (promotional that day).
+--   Pluralsight: Core Tech plan, USD 30 per month (no single-course sales).
+--   Coursera:    paid = USD 49 per month, the lowest published course price.
+--   USD converted at NBP table 237/A/NBP/2026: 1 USD = 4.0919 PLN.
+--   Ratings/durations are realistic approximations.
 -- Descriptions are original summaries written for EduStack.
 -- =====================================================================
 
@@ -51,7 +54,7 @@ INSERT INTO courses (id, title, platform_id, url, price, rating, duration, level
 
 (2, 'Web Development with Python', 1,
  'https://www.coursera.org/learn/microsoft-web-development-with-python',
- 49.00, 4.4, '18h', 'Intermediate',
+ 200.50, 4.4, '18h', 'Intermediate',
  'Shows how to use Python on the server side to build dynamic web applications backed by HTML and CSS templates. Topics include routing, handling forms, rendering templates and structuring a maintainable project. Learners finish by assembling a small working web app that ties the Python backend to a styled frontend.',
  '2025-02-03 09:00:00'),
 
@@ -63,7 +66,7 @@ INSERT INTO courses (id, title, platform_id, url, price, rating, duration, level
 
 (4, 'Web Programming with CSS, JavaScript and HTML', 1,
  'https://www.coursera.org/learn/bits-web-programming-with-css-javascript-html',
- 49.00, 4.3, '15h', 'Beginner',
+ 200.50, 4.3, '15h', 'Beginner',
  'Covers the three pillars of client-side web programming with an emphasis on clean structure and maintainable styling. Learners practise DOM manipulation, event handling and form validation in JavaScript. Short graded exercises reinforce each concept on the way to a small multi-page project.',
  '2025-03-14 09:00:00'),
 
@@ -81,73 +84,73 @@ INSERT INTO courses (id, title, platform_id, url, price, rating, duration, level
 
 (7, 'The Complete JavaScript Course: From Zero to Expert!', 2,
  'https://www.udemy.com/course/the-complete-javascript-course/',
- 89.99, 4.7, '69h', 'Intermediate',
+ 79.99, 4.7, '69h', 'Intermediate',
  'An in-depth JavaScript programme that moves from language basics to advanced topics such as closures, prototypal inheritance, asynchronous code, promises and modules. Theory lectures are paired with several real-world projects that train architecture and clean-code habits. Suited to learners who want a deep, professional-level understanding of modern JavaScript.',
  '2025-05-12 09:00:00'),
 
 (8, '100 Days of Code: The Complete Python Pro Bootcamp', 2,
  'https://www.udemy.com/course/100-days-of-code/',
- 84.99, 4.7, '56h', 'Beginner',
+ 79.99, 4.7, '56h', 'Beginner',
  'A daily-challenge bootcamp in which learners build one Python project per day for 100 days. It spans scripting, games, automation, data analysis, web scraping and web development, plus version control with Git. The steady routine turns beginners into confident, portfolio-ready Python developers.',
  '2025-06-01 09:00:00'),
 
 (9, 'React - The Complete Guide (incl. Next.js, Redux)', 2,
  'https://www.udemy.com/course/react-the-complete-guide-incl-redux/',
- 94.99, 4.6, '71h', 'Intermediate',
+ 79.99, 4.6, '71h', 'Intermediate',
  'A comprehensive guide to building single-page applications with React, from components and props to hooks, context and state management with Redux. It also covers routing, data fetching, performance optimisation and server rendering with Next.js. Requires solid JavaScript basics and rewards learners with production-ready React skills.',
  '2025-07-08 09:00:00'),
 
 (10, 'The Complete SQL Bootcamp: Go from Zero to Hero', 2,
  'https://www.udemy.com/course/the-complete-sql-bootcamp/',
- 74.99, 4.7, '9h', 'Beginner',
+ 69.99, 4.7, '9h', 'Beginner',
  'Teaches relational database querying with SQL, starting from simple SELECT statements and filtering. Learners progress to aggregate functions, GROUP BY, JOINs, subqueries and creating their own tables and constraints. Practical exercises on realistic datasets build skills useful in development and data analysis roles.',
  '2025-08-19 09:00:00'),
 
 (11, 'The Complete Full-Stack Web Development Bootcamp', 2,
  'https://www.udemy.com/course/the-complete-web-development-bootcamp/',
- 89.99, 4.7, '61h', 'Beginner',
+ 79.99, 4.7, '61h', 'Beginner',
  'A full-stack bootcamp that takes learners from their first HTML page to complete web applications. It covers CSS, JavaScript, the DOM, Node.js with Express, REST APIs, databases, React and version control with Git. Dozens of guided projects make it a one-stop path into professional web development.',
  '2025-09-15 09:00:00'),
 
 (12, 'The Complete Node.js Developer Course', 2,
  'https://www.udemy.com/course/the-complete-nodejs-developer-course-2/',
- 84.99, 4.6, '35h', 'Intermediate',
+ 49.99, 4.6, '35h', 'Intermediate',
  'Focuses on server-side JavaScript with Node.js, covering the module system, asynchronous programming, the file system and npm. Learners build REST APIs with Express, connect to a database, implement authentication and write automated tests. The course ends with deploying real applications to the cloud.',
  '2025-10-06 09:00:00'),
 
 (13, 'PHP Fundamentals', 3,
  'https://www.pluralsight.com/courses/fundamentals-php',
- 29.00, 4.5, '5h', 'Beginner',
+ 122.76, 4.5, '5h', 'Beginner',
  'An introduction to PHP as a server-side language for the web, covering syntax, variables, arrays, control flow and functions. Learners see how PHP processes forms and generates dynamic HTML responses. A solid starting point before moving on to databases and object-oriented PHP.',
  '2025-11-03 09:00:00'),
 
 (14, 'Working with Databases in PHP', 3,
  'https://www.pluralsight.com/courses/working-databases-php',
- 29.00, 4.4, '3h', 'Intermediate',
+ 122.76, 4.4, '3h', 'Intermediate',
  'Demonstrates how PHP applications talk to relational databases such as MySQL using PDO. Topics include connections, prepared statements for SQL-injection protection, transactions and error handling. Learners finish able to build safe, data-driven PHP features on their own.',
  '2025-12-01 09:00:00'),
 
 (15, 'Angular with TypeScript', 3,
  'https://www.pluralsight.com/courses/angular-typescript',
- 29.00, 4.5, '4h', 'Intermediate',
+ 122.76, 4.5, '4h', 'Intermediate',
  'Explains how TypeScript powers Angular applications through strong typing, classes, interfaces and decorators. Learners build components, services and dependency-injected logic while leaning on the compiler to catch errors early. Recommended for developers who know JavaScript and want structured, scalable front-ends.',
  '2026-01-12 09:00:00'),
 
 (16, 'Using TypeScript with React', 3,
  'https://www.pluralsight.com/courses/using-typescript-react',
- 29.00, 4.6, '3h', 'Intermediate',
+ 122.76, 4.6, '3h', 'Intermediate',
  'Shows how to add static typing to React projects, including typed props, state, hooks, events and context. Learners refactor an existing React app to TypeScript and see how types improve refactoring and editor support. Aimed at React developers who want more reliable, self-documenting component code.',
  '2026-02-09 09:00:00'),
 
 (17, 'Docker for Software Development: React Apps', 3,
  'https://www.pluralsight.com/courses/docker-software-development-react-apps',
- 29.00, 4.3, '2h', 'Advanced',
+ 122.76, 4.3, '2h', 'Advanced',
  'Covers containerising React applications with Docker for consistent development and production environments. Topics include writing Dockerfiles, multi-stage builds, hot reloading inside containers and orchestrating services with Docker Compose. Best suited to developers already comfortable with React and the command line.',
  '2026-03-16 09:00:00'),
 
 (18, 'Python Fundamentals', 3,
  'https://www.pluralsight.com/courses/python-fundamentals',
- 29.00, 4.6, '5h', 'Beginner',
+ 122.76, 4.6, '5h', 'Beginner',
  'Introduces the Python language, covering its core data types, collections, functions, modules and exception handling. Learners also explore iteration, file I/O and the basics of object-oriented design in idiomatic Python. A strong foundation for automation, data science or backend development.',
  '2026-04-20 09:00:00'),
 
@@ -208,7 +211,7 @@ INSERT INTO course_technologies (course_id, technology_id) VALUES
 -- Admin account (LOCAL DEVELOPMENT ONLY — change before any deployment)
 --   username: admin
 --   password: EduStack#Dev2026
---   hash generated with: password_hash('...', PASSWORD_BCRYPT)
+--   hash generated with: password_hash('...', PASSWORD_BCRYPT, ['cost' => 12])
 -- ---------------------------------------------------------------------
 INSERT INTO admins (username, password_hash) VALUES
     ('admin', '$2y$12$xQKMb8U9kJ3aM1jTR61NZ.UL1SENB9XhYjlX0K3kZcTO0k6Jy1glu');

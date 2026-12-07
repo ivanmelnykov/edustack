@@ -54,11 +54,9 @@ try {
     $stmt->execute([$username]);
     $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Always run one bcrypt verification so response time does not reveal
-    // whether the username exists.
-    $hash = $admin !== false
-        ? (string) $admin['password_hash']
-        : password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
+    // Always run exactly one bcrypt verification of the same cost so response
+    // time does not reveal whether the username exists.
+    $hash = $admin !== false ? (string) $admin['password_hash'] : DUMMY_BCRYPT_HASH;
     $valid = password_verify($password, $hash) && $admin !== false;
 
     if (!$valid) {

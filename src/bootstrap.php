@@ -96,6 +96,13 @@ function edustack_json_error(string $message, int $status, array $headers = []):
 const EDUSTACK_SESSION_IDLE_TIMEOUT = 7200;
 
 /**
+ * Bcrypt hash of a discarded random string, verified at login when the username
+ * does not exist, so both cases cost exactly one password_verify(). Its cost (12)
+ * must match the cost of the hashes stored in admins.password_hash.
+ */
+const DUMMY_BCRYPT_HASH = '$2y$12$/eYn816kqkDmNF/G0prjfujOVcEk7Jvrl4zQgeUg.GNoVHK5IVe6i';
+
+/**
  * Starts the PHP session with hardened cookie settings
  * (HttpOnly, SameSite=Lax, Secure on HTTPS, strict mode).
  */

@@ -52,7 +52,7 @@ const PRICE_LABELS = {
 /** Classes added to sidebar options that were matched by the AI. */
 const AI_HIGHLIGHT = ['ring-2', 'ring-indigo-400', 'bg-indigo-50'];
 
-const priceFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const priceFormatter = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
 
 // ---------------------------------------------------------------- state
 

@@ -17,7 +17,7 @@ The binding specification is [PLAN.md](PLAN.md); this README describes how to ru
 | Component | Version | Notes |
 |---|---|---|
 | PHP | 8.1+ (tested on 8.2.12 and 8.5) | extensions: `pdo_mysql`, `curl`, `mbstring`, `json` |
-| MySQL / MariaDB | MySQL 8 / MariaDB 10.4+ (tested on MariaDB 10.4.32) | InnoDB, `utf8mb4`, CHECK constraints |
+| MySQL / MariaDB | MySQL 8.x / MariaDB 10.4+ (tested on XAMPP's MariaDB 10.4.32 only) | InnoDB, `utf8mb4`, CHECK constraints |
 | Web server | Apache from XAMPP, or PHP's built-in server | no Composer, no build step |
 | Browser | any current browser | Tailwind CSS is loaded from its CDN |
 | Gemini API key | optional | without it, AI search is disabled and keyword search is used |
@@ -78,9 +78,10 @@ Username **`admin`**. The development password is documented in the comment bloc
 database. **Change it before any deployment**:
 
 ```powershell
-C:\xampp\php\php.exe -r "echo password_hash('NEW-PASSWORD', PASSWORD_BCRYPT), PHP_EOL;"
+C:\xampp\php\php.exe -r "echo password_hash('NEW-PASSWORD', PASSWORD_BCRYPT, ['cost' => 12]), PHP_EOL;"
 ```
 and `UPDATE admins SET password_hash = '<hash>' WHERE username = 'admin';`.
+Keep cost 12: it must match `DUMMY_BCRYPT_HASH` in `src/bootstrap.php`, or login timing reveals which accounts exist.
 
 ---
 
@@ -131,7 +132,7 @@ Layered architecture without a framework; the browser talks to the backend only 
    `GET api/search.php?q=…&ai=1` plus the current sidebar filters and sort (a newer request aborts the previous one).
 2. `search.php` validates and casts every parameter, then calls `AiSearchService::analyzeQuery()`.
 3. The service sends the **technology list (`id: name`) as the system instruction** and the **user query as a separate
-   user turn** (so instructions and untrusted input stay apart), with `temperature = 0` and a JSON `responseSchema`.
+   user turn** (so instructions and untrusted input stay apart), with a JSON `responseSchema`.
 4. The model's JSON is validated: unknown technology IDs, levels outside the ENUM and unexpected price types are dropped.
    Any failure (no key, timeout, HTTP 429/5xx, invalid JSON) returns empty filters — never a PHP warning.
 5. AI filters are merged with the manual ones (union; AI price type only if none was chosen manually). If the AI
@@ -190,8 +191,8 @@ POST bodies must be `Content-Type: application/json` (otherwise **415**).
 - **SQL injection:** every query uses `PDO::prepare()` + `execute()` with bound values (`EMULATE_PREPARES = false`);
   `IN (…)` lists get one placeholder per cast integer; `LIKE` wildcards are escaped; sorting uses a server-side
   whitelist map, never raw input.
-- **Passwords:** bcrypt via `password_hash()` / `password_verify()`; a dummy hash check runs for unknown usernames
-  (no user enumeration by timing); failed logins wait 300 ms and return a generic message.
+- **Passwords:** bcrypt via `password_hash()` / `password_verify()`; unknown usernames are checked against a fixed dummy
+  hash of the same cost (12), so both cases run exactly one verification; failed logins wait 300 ms and return a generic message.
 - **Sessions:** custom cookie `EDUSTACKSESSID` with `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, strict mode,
   `session_regenerate_id(true)` on login, 2-hour idle timeout.
 - **CSRF:** state-changing requests require a JSON body (`415` otherwise) and SameSite cookies; cross-site HTML forms
@@ -219,7 +220,7 @@ C:\xampp\php\php.exe tests/verify_system.php
 | Option | Effect |
 |---|---|
 | `--live` (or `GEMINI_API_KEY` set) | adds a live Gemini smoke test |
-| `EDUSTACK_BASE_URL=http://localhost/edustack/public` | adds HTTP checks against the running app |
+| `EDUSTACK_BASE_URL=http://localhost/edustack/public` | adds HTTP checks against the running app; only an Apache URL also runs the two 403 checks |
 
 With the HTTP checks enabled (PowerShell):
 
@@ -231,7 +232,7 @@ The suite prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits with code `1
 
 0. **Seed data** — 22 courses, 3 platforms, 12 technologies, 42 links, only allowed course URLs.
 1. **AI parsing & fallback** (offline, using the injectable HTTP transport) — valid/fenced JSON, dropping unknown IDs,
-   invalid levels and price types; request shape (query in a separate user turn, `temperature 0`, JSON schema);
+   invalid levels and price types; request shape (query in a separate user turn, JSON schema, no `temperature`);
    malformed JSON, empty text, HTTP 500, HTTP 429, network failure, blocked prompt, a throwing transport, missing
    API key and empty query all return `emptyFilters()` with **no PHP warnings**.
 2. **SQL filtering & sorting** — free (8) / paid (14), platform, technology (OR), level, combined criteria, keyword
@@ -241,9 +242,13 @@ The suite prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits with code `1
    `ON DELETE CASCADE`, deleting a missing ID returns `false`. Test rows (`[TEST] …`) are removed in a `finally` block.
 4. **HTTP API** — anonymous `POST`/`DELETE` on `admin_courses.php` → **401**, `GET` → 405, form-encoded login → 415,
    wrong password → 401, search API metadata, free filter and the 200-character limit.
+5. **Preview, file protection, performance, UI** — course preview fields and markup (FR-07), `.htaccess` rules and
+   Apache 403s (NFR-04), AI call limits, indexes, request abort and a sub-second search (NFR-06), responsive and
+   bilingual markers (NFR-07). The FR-07 and NFR-07 checks read source files; they do not drive a browser.
 
-Result on the reference setup (PHP 8.2.12, MariaDB 10.4.32, with HTTP checks and `--live`): **88 passed, 0 failed,
-0 skipped** (≈ 0.8–1.2 s per Gemini call). The live checks depend on the external service and can fail intermittently.
+Result on 7 December 2026 (test runner PHP 8.5.11, HTTP checks against Apache 2.4.58 with PHP 8.2.12, MariaDB 10.4.32,
+`--live`): **105 passed, 0 failed, 0 skipped**. The live checks depend on the external service, whose latency varies,
+and can fail intermittently.
 
 ---
 

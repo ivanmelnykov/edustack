@@ -8,7 +8,8 @@
  * Environment:
  *   GEMINI_API_KEY      when set, the live Gemini smoke test runs as well
  *   EDUSTACK_BASE_URL   e.g. http://localhost/edustack/public — enables the HTTP checks
- *                       (401 for anonymous admin writes, 405/415 handling, search API)
+ *                       (401 for anonymous admin writes, 405/415 handling, search API).
+ *                       Only an Apache URL also enables the two 403 checks (NFR-04).
  *
  * Expects a freshly seeded database (database/schema.sql + database/seed.sql).
  * Prints [PASS] / [FAIL] / [SKIP] per check and exits with code 1 on any failure.
@@ -169,8 +170,8 @@ Check::that('request targets gemini-3.5-flash-lite generateContent', str_contain
 Check::that('user query sent as separate user turn, not inside system prompt',
     str_contains($userText, 'darmowy kurs frontend') && !str_contains($systemText, 'darmowy kurs frontend'));
 Check::that('system prompt lists technologies as "id: name"', str_contains($systemText, '1: PHP') && str_contains($systemText, '12: SQL'));
-Check::that('temperature 0 + JSON responseSchema',
-    ($req['generationConfig']['temperature'] ?? null) === 0
+Check::that('JSON responseSchema, no ignored temperature parameter',
+    !isset($req['generationConfig']['temperature'])
     && ($req['generationConfig']['responseMimeType'] ?? '') === 'application/json'
     && isset($req['generationConfig']['responseSchema']['properties']['ai_tech_ids']));
 
@@ -345,6 +346,9 @@ if (preg_match('/^--\s*password:\s*(\S+)/m', $seedSql, $m) === 1) {
     Check::skip('password_verify() with dev password', 'no "-- password:" comment in seed.sql');
 }
 Check::that('password_verify() rejects a wrong password', !password_verify('definitely-wrong', $hash));
+Check::that('dummy hash for unknown users has the same bcrypt cost as the stored hash',
+    (password_get_info(DUMMY_BCRYPT_HASH)['options']['cost'] ?? null) === (password_get_info($hash)['options']['cost'] ?? 0)
+    && !str_contains((string) file_get_contents(__DIR__ . '/../public/api/auth.php'), 'password_hash('));
 
 $coursesBefore = $count('SELECT COUNT(*) FROM courses');
 $linksBefore = $count('SELECT COUNT(*) FROM course_technologies');
@@ -472,6 +476,98 @@ if ($baseUrl === '') {
     $r = $http('GET', '/api/search.php?q=' . rawurlencode(str_repeat('a', 201)));
     Check::that('GET search.php with q > 200 chars -> 400', $r['status'] === 400, 'HTTP ' . $r['status']);
 }
+
+// ================================================================ 5. preview, file protection, performance, UI
+
+Check::section('5. FR-07, NFR-04, NFR-06, NFR-07');
+
+$source = static fn(string $path): string => (string) file_get_contents(__DIR__ . '/../' . $path);
+$hasAll = static fn(string $haystack, array $needles): bool
+    => array_filter($needles, static fn(string $n): bool => !str_contains($haystack, $n)) === [];
+$view = $source('views/home.php');
+$js = $source('public/assets/js/app.js');
+
+// FR-07 course preview (static: payload and markup, not behaviour in a browser)
+$previewFields = ['title', 'platform_name', 'description', 'level', 'price', 'rating', 'duration', 'url'];
+Check::that('FR-07: every course carries all fields shown in the preview',
+    array_filter($model->findCourses([]), static fn(array $c): bool => $c['technologies'] === []
+        || array_filter($previewFields, static fn(string $f): bool => (string) ($c[$f] ?? '') === '') !== []) === []);
+Check::that('FR-07: preview modal has an element for each field', $hasAll($view, [
+    'id="course-modal-platform"', 'id="course-modal-title"', 'id="course-modal-badges"', 'id="course-modal-description"',
+    'id="course-modal-techs"', 'id="course-modal-domain"', 'id="course-modal-url"', 'id="course-modal-cta"',
+]));
+Check::that('FR-07: app.js fills the modal from the course object', $hasAll($js, [
+    'function openCoursePreview(', 'm.title.textContent = course.title', 'm.description.textContent = course.description',
+    'course.technologies.map(', 'safeExternalUrl(course.url)',
+]));
+Check::that('FR-07: course site opens only from the link, in a new tab',
+    str_contains($view, 'id="course-modal-cta" target="_blank" rel="noopener noreferrer"')
+    && str_contains($js, 'onclick: () => openCoursePreview(course, previewButton)'));
+
+// NFR-04 server file protection
+Check::that('NFR-04: root .htaccess denies all HTTP access',
+    preg_match('/^Require all denied\s*$/m', $source('.htaccess')) === 1);
+Check::that('NFR-04: public/.htaccess re-allows the web root',
+    preg_match('/^Require all granted\s*$/m', $source('public/.htaccess')) === 1);
+$isApache = false;
+if (str_ends_with($baseUrl, '/public') && function_exists('curl_init')) {
+    $headers = @get_headers($baseUrl . '/', true);
+    $isApache = is_array($headers) && str_contains(Check::export($headers['Server'] ?? ''), 'Apache');
+}
+foreach (['config/database.php', 'database/seed.sql'] as $protected) {
+    $label = "NFR-04: Apache answers 403 for {$protected}";
+    if (!$isApache) {
+        Check::skip($label, 'needs EDUSTACK_BASE_URL pointing at Apache, ending in /public');
+        continue;
+    }
+    $ch = curl_init(substr($baseUrl, 0, -strlen('/public')) . '/' . $protected);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+    curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    unset($ch);
+    Check::that($label, $status === 403, 'HTTP ' . $status);
+}
+
+// NFR-06 performance
+Check::that('NFR-06: model call is bounded (5 s connect, 10 s total, 256 tokens, minimal thinking)',
+    AiSearchService::CONNECT_TIMEOUT === 5 && AiSearchService::TOTAL_TIMEOUT === 10
+    && ($req['generationConfig']['maxOutputTokens'] ?? null) === 256
+    && ($req['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal');
+$indexed = static fn(string $table): array => array_column(
+    array_filter($pdo->query("SHOW INDEX FROM {$table}")->fetchAll(PDO::FETCH_ASSOC),
+        static fn(array $i): bool => (int) $i['Seq_in_index'] === 1),
+    'Column_name'
+);
+Check::that('NFR-06: filter columns are indexed',
+    array_diff(['platform_id', 'level', 'price', 'rating'], $indexed('courses')) === []
+    && in_array('technology_id', $indexed('course_technologies'), true));
+Check::that('NFR-06: a new search aborts the unfinished one',
+    $hasAll($js, ['state.controller?.abort()', 'signal: controller.signal']));
+$started = microtime(true);
+$found = $baseUrl !== '' && function_exists('curl_init')
+    ? $http('GET', '/api/search.php?q=SQL&sort=price_asc')['status'] === 200
+    : $model->findCourses(['q' => 'SQL', 'sort' => 'price_asc']) !== [];
+$ms = (int) round((microtime(true) - $started) * 1000);
+Check::that("NFR-06: search without AI answers in under 1000 ms ({$ms} ms)", $found && $ms < 1000);
+
+// NFR-07 usability and responsiveness (static markers)
+Check::that('NFR-07: responsive layout with a collapsible filter panel', $hasAll($view, [
+    'name="viewport" content="width=device-width, initial-scale=1"', 'id="filters-toggle"', 'lg:hidden',
+    'id="filters-panel" class="hidden w-full shrink-0 lg:block', 'sm:grid-cols-2 xl:grid-cols-3',
+]));
+Check::that('NFR-07: dialogs handle Escape and Tab; counts and AI bar are aria-live',
+    $hasAll($js, ["event.key === 'Escape'", "event.key !== 'Tab'"])
+    && preg_match('/id="results-count"[^>]*aria-live="polite"/', $view) === 1
+    && preg_match('/id="ai-bar"[^>]*aria-live="polite"/', $view) === 1
+    && substr_count($view, 'role="dialog"') === 2);
+Check::that('NFR-07: main controls are labelled in Polish and English', $hasAll($view, [
+    'Szukaj z AI', '/ AI Search', 'Filtry / Filters', 'Sortuj / Sort', 'Poziom / Difficulty level', 'Cena / Price',
+    'Dodaj kurs / Add course', 'Zaloguj / Log in', 'Przejdź do kursu / Go to Course',
+]));
+Check::that('NFR-07: status messages exist in Polish and English', $hasAll($js, [
+    'AI jest wyłączone', 'AI is disabled', 'AI chwilowo niedostępne', 'AI temporarily unavailable',
+    'Brak dokładnych wyników', 'No exact matches', 'Znaleziono', 'found', 'Sesja wygasła', 'Session expired',
+]));
 
 // ================================================================ summary
 

@@ -1,5 +1,5 @@
 -- =====================================================================
--- EduStack — relational schema (MySQL 8 / MariaDB 10.6+)
+-- EduStack — relational schema (MySQL 8.x / MariaDB 10.4+)
 -- Thesis: "Opracowanie systemu do inteligentnego wyszukiwania
 --          i agregacji kursów w branży IT" (ZUT, WI)
 --
